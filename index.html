@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>آپلود APK به کمک GitHub Releases</title>
+  <style>
+    :root{--bg:#0f1724;--card:#111827;--accent:#06b6d4;--text:#e6eef6}
+    html,body{height:100%;margin:0;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial;}
+    body{background:linear-gradient(180deg,#071029 0%, #0b1220 100%);color:var(--text);display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:980px;background:rgba(255,255,255,0.03);border-radius:12px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    h1{margin:0 0 8px;font-size:20px}
+    p{margin:8px 0 16px;line-height:1.6;color:rgba(230,238,246,0.9)}
+    label{display:block;margin:10px 0 6px;font-size:13px}
+    input[type=text], input[type=password], select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .full{grid-column:1/-1}
+    .uploader{border:2px dashed rgba(230,238,246,0.06);padding:18px;border-radius:10px;text-align:center;cursor:pointer}
+    .files-list{margin-top:10px}
+    button{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:#022;cursor:pointer;font-weight:600}
+    small{color:rgba(230,238,246,0.6)}
+    .danger{background:#ff6b6b;color:#111}
+    .notice{background:rgba(255,255,255,0.03);padding:10px;border-radius:8px}
+    footer{margin-top:14px;font-size:12px;color:rgba(230,238,246,0.6)}
+    @media(max-width:720px){.row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>صفحه آپلود APK — GitHub Releases</h1>
+    <p>این صفحه به‌عنوان قالب است تا بتوانید APKهای خود را مستقیم به قسمت <strong>Releases</strong> یک مخزن GitHub آپلود کنید. دو نکته مهم: <br>1) برای آپلود از طریق این صفحه نیاز به <em>Personal Access Token</em> با دسترسی repo دارید. <br>2) توکن را به‌صورت محلی نگه دارید و در فضاهای عمومی منتشر نکنید.</p>
+
+    <div class="notice">
+      <strong>توجه:</strong> این صفحه یک ابزار کلاینت-ساید است؛ یعنی فایل‌ها از مرورگر شما مستقیم به GitHub آپلود می‌شوند. اگر نمی‌خواهید توکن را در مرورگر وارد کنید، از روش دستی (GitHub Releases در وب) استفاده کنید—دستورالعمل پایین صفحه موجود است.
+    </div>
+
+    <div style="height:14px"></div>
+
+    <div class="row">
+      <div>
+        <label>نام مخزن (owner/repo)</label>
+        <input id="repo" type="text" placeholder="مثال: username/my-apk-repo" />
+      </div>
+      <div>
+        <label>توکن دسترسی (Personal Access Token)</label>
+        <input id="token" type="password" placeholder="توکن را اینجا وارد کنید (محرمانه)" />
+      </div>
+
+      <div class="full">
+        <label>نام ریلیز / تگ</label>
+        <input id="tag" type="text" placeholder="مثال: v1.0.0 یا 2025-09-28" />
+      </div>
+
+      <div class="full">
+        <label>کاهش خطر: حالت تست (فقط ایجاد ریلیز بدون آپلود فایل)</label>
+        <select id="mode">
+          <option value="upload">آپلود کامل (create release + upload assets)</option>
+          <option value="create-only">ایجاد ریلیز فقط (بدون آپلود فایل)</option>
+        </select>
+      </div>
+
+      <div class="full">
+        <label>انتخاب فایل(ها) APK</label>
+        <div id="uploader" class="uploader">فایل‌ها را اینجا بکشید یا کلیک کنید</div>
+        <div id="files" class="files-list"></div>
+      </div>
+
+      <div class="full" style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+        <button id="start">شروع آپلود</button>
+        <button id="clear" class="danger">پاک کردن فرم</button>
+      </div>
+
+    </div>
+
+    <div style="height:14px"></div>
+    <div id="log" style="white-space:pre-wrap;font-family:monospace;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;max-height:200px;overflow:auto"></div>
+
+    <footer>
+      <div>راهنما سریع: اگر نمی‌خواهید توکن وارد کنید -> به صفحه مخزن خود در GitHub بروید → تب <strong>Releases</strong> → New release → تگ و نسخه را مشخص کنید → فایل APK را به عنوان asset آپلود کنید.</div>
+      <div style="height:8px"></div>
+      <div>اگر فایل‌ها بزرگ هستند از Git LFS یا سرویس میزبانی فایل (مثلاً Google Drive یا S3) استفاده کنید و لینک را در توضیحات ریلیز بگذارید.</div>
+    </footer>
+  </div>
+
+<script>
+// ساده‌ترین پیاده‌سازی کلاینت-ساید برای ایجاد release و آپلود asset به GitHub
+const uploader = document.getElementById('uploader');
+const filesDiv = document.getElementById('files');
+const log = document.getElementById('log');
+let files = [];
+
+uploader.addEventListener('click', ()=>{
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='.apk'; inp.multiple=true;
+  inp.onchange = e => { addFiles(Array.from(e.target.files)); };
+  inp.click();
+});
+
+uploader.addEventListener('dragover', e=>{ e.preventDefault(); uploader.style.opacity=0.8; });
+uploader.addEventListener('dragleave', e=>{ uploader.style.opacity=1; });
+uploader.addEventListener('drop', e=>{ e.preventDefault(); uploader.style.opacity=1; addFiles(Array.from(e.dataTransfer.files)); });
+
+function addFiles(newFiles){
+  newFiles.forEach(f=>{ if(f.name.toLowerCase().endsWith('.apk')) files.push(f); });
+  renderFiles();
+}
+function renderFiles(){
+  filesDiv.innerHTML = '';
+  files.forEach((f,i)=>{
+    const el = document.createElement('div'); el.textContent = `${i+1}. ${f.name} — ${Math.round(f.size/1024)} KB`;
+    const rem = document.createElement('button'); rem.textContent='حذف'; rem.style.marginLeft='8px'; rem.onclick=()=>{ files.splice(i,1); renderFiles(); };
+    el.appendChild(rem); filesDiv.appendChild(el);
+  });
+}
+
+function appendLog(txt){ log.textContent = txt + '\n' + log.textContent; }
+
+async function createRelease(owner, repo, token, tag){
+  const url = `https://api.github.com/repos/${owner}/${repo}/releases`;
+  const body = { tag_name: tag, name: tag, draft: false, prerelease: false };
+  const resp = await fetch(url, { method:'POST', headers:{ 'Authorization': 'token '+token, 'Accept':'application/vnd.github.v3+json' }, body: JSON.stringify(body) });
+  if(!resp.ok) throw new Error('create release failed: '+resp.status+' '+await resp.text());
+  return await resp.json();
+}
+
+async function uploadAsset(uploadUrlTemplate, token, file){
+  // upload_url comes like: "https://uploads.github.com/repos/:owner/:repo/releases/:id/assets{?name,label}"
+  const uploadUrl = uploadUrlTemplate.split('{')[0] + `?name=${encodeURIComponent(file.name)}`;
+  const resp = await fetch(uploadUrl, { method:'POST', headers:{ 'Authorization':'token '+token, 'Content-Type':'application/octet-stream' }, body: file });
+  if(!resp.ok) throw new Error('upload asset failed: '+resp.status+' '+await resp.text());
+  return await resp.json();
+}
+
+document.getElementById('start').addEventListener('click', async ()=>{
+  const repo = document.getElementById('repo').value.trim();
+  const token = document.getElementById('token').value.trim();
+  const tag = document.getElementById('tag').value.trim() || ('v'+Date.now());
+  const mode = document.getElementById('mode').value;
+  if(!repo){ alert('نام مخزن را وارد کنید (owner/repo)'); return; }
+  if(!token){ if(!confirm('شما توکن وارد نکردید. ادامه می‌دهید؟ (بدون توکن آپلود امکان‌پذیر نیست)')) return; }
+  const parts = repo.split('/'); if(parts.length!==2){ alert('فرمت مخزن باید بصورت owner/repo باشد'); return; }
+  const owner = parts[0], r = parts[1];
+
+  try{
+    appendLog('در حال ایجاد ریلیز...');
+    const rel = await createRelease(owner, r, token, tag);
+    appendLog('ریلیز ایجاد شد: id='+rel.id);
+    if(mode === 'create-only' || files.length===0){ appendLog('حالت create-only یا فایلی برای آپلود وجود ندارد. تمام شد.'); return; }
+    appendLog('شروع آپلود فایل‌ها...');
+    for(const f of files){
+      appendLog('آپلود: '+f.name);
+      const res = await uploadAsset(rel.upload_url, token, f);
+      appendLog('آپلود شد: '+res.name+' (size:'+res.size+')');
+    }
+    appendLog('تمام شد — بررسی صفحه Releases در مخزن.');
+    alert('تمام شد — ریلیز و فایل(ها) باید در مخزن شما ظاهر شوند.');
+  }catch(err){ appendLog('خطا: '+err.message); alert('خطا: '+err.message); }
+});
+
+document.getElementById('clear').addEventListener('click', ()=>{ if(confirm('پاک شود؟')){ files=[]; renderFiles(); document.getElementById('repo').value=''; document.getElementById('token').value=''; document.getElementById('tag').value=''; log.textContent=''; } });
+
+</script>
+</body>
+</html>
